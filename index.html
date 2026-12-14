@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sun time">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Sun time</title>
+<meta name="claude:search" content="A sundial clock that shows true solar time for any latitude and longitude, where noon is the moment the sun is highest and midnight is when it is lowest. A second mode starts the day at sunrise as 00:00 and shows when sunset falls on that clock. A 24-hour dial with the sun moving around it sits on a sky that changes colour with the sun's height. Also known as apparent solar time, local sun time or a sunrise clock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--s1:#0a1430;--s2:#1a2752;--ink:#fff;--soft:rgba(255,255,255,.74);--gold:#ffc94a;--coral:#ff8a5c;--panel:rgba(4,9,28,.34);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;background:var(--s1)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--s1),var(--s2));transition:background 2s}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+.controls{display:flex;flex-wrap:wrap;gap:10px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;padding-bottom:0;padding-top:max(clamp(20px,3vw,40px),calc(env(safe-area-inset-top,0px) + 12px))}
+.gps{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:#fff;cursor:pointer}
+.gps::before{content:"";width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.45)}
+.gps[aria-pressed=true]::before{background:#5be37d;box-shadow:0 0 0 4px rgba(91,227,125,.25)}
+#gmsg{margin:6px 0 0;font-size:15px;color:var(--gold);max-width:46ch}
+#gmsg:empty{display:none}
+footer{padding-bottom:max(clamp(20px,3vw,40px),calc(env(safe-area-inset-bottom,0px) + 16px))}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
+#place{margin:6px 0 0;color:var(--soft)}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{font:inherit;font-weight:600;color:var(--soft);background:none;border:0;border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#0b1532}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+.dial{position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:1;container-type:inline-size}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.face{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.big{font-size:14cqi;font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big small{font-size:.38em;font-weight:400;color:var(--soft);letter-spacing:0;margin-left:.1em}
+.face .what{font-size:max(13px,3.6cqi);font-weight:600;margin-top:1.2cqi}
+.face .clock{font-size:max(13px,3.2cqi);color:var(--soft)}
+.face .len{display:flex;justify-content:center;gap:4cqi;margin-top:1.6cqi;font-size:max(14px,3.9cqi);font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.face .len div+div{color:var(--gold)}
+.face .len span{display:block;font-size:max(13px,2.8cqi);font-weight:500;color:var(--soft)}
+#head{font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:600;margin:0;letter-spacing:-.01em}
+#head b{color:var(--gold);font-weight:700}
+#sub{color:var(--soft);margin:8px 0 0;font-size:17px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:18px;overflow:hidden;margin:24px 0 0;border:1px solid var(--line)}
+.facts div{background:var(--panel);padding:14px 18px;backdrop-filter:none}
+.facts dt{font-size:14px;color:var(--soft)}
+.facts dd{margin:0;font-size:clamp(24px,3vw,30px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.facts dd span{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.facts .hot dd{color:var(--gold)}
+.note{color:var(--soft);font-size:15px;margin:16px 0 0;max-width:62ch}
+.lower{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:1px solid var(--line)}
+@media(min-width:860px){.lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+.rows{margin:0}
+.rows div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rows dt{color:var(--soft)}
+.rows dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+label{display:block;font-size:14px;color:var(--soft);margin:0 0 6px}
+input{font:inherit;font-size:16px;width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff}
+input::placeholder{color:rgba(255,255,255,.5)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.go{margin-top:14px;font:inherit;font-weight:700;min-height:46px;padding:0 20px;border-radius:12px;border:0;background:var(--gold);color:#1b1404;cursor:pointer}
+#msg{min-height:1.5em;margin:10px 0 0;font-size:15px;color:var(--gold)}
+footer{color:var(--soft);font-size:14px;padding-top:0}
+@media(prefers-reduced-motion:reduce){body::before{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>Sun time</h1>
+    <p id="place">Locating…</p>
+    <button class="gps" id="gps" aria-pressed="false">Use my GPS</button>
+    <p id="gmsg" role="status"></p>
+  </div>
+  <div class="controls">
+  <div class="seg" role="group" aria-label="Clock mode">
+    <button id="m-solar" aria-pressed="true">Solar noon clock</button>
+    <button id="m-sr" aria-pressed="false">Sunrise clock</button>
+  </div>
+  <div class="seg" role="group" aria-label="Length of a second">
+    <button id="f-real" aria-pressed="true">Normal seconds</button>
+    <button id="f-fit" aria-pressed="false">Fit to 24 h</button>
+  </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="dial">
+    <svg id="dial" viewBox="0 0 400 400" aria-hidden="true"></svg>
+    <div class="face" aria-live="off">
+      <div class="big" id="time">--:--</div>
+      <div class="what" id="what">sundial time</div>
+      <div class="clock" id="clock"></div>
+      <div class="len" id="len"></div>
+    </div>
+  </div>
+  <section>
+    <p id="head">Working out where the sun is…</p>
+    <p id="sub"></p>
+    <dl class="facts" id="facts"></dl>
+    <p class="note" id="note"></p>
+  </section>
+</main>
+
+<section class="band lower">
+  <div>
+    <h2>Where you are</h2>
+    <label for="city">Pick a city</label>
+    <input id="city" list="cities" placeholder="Start typing a city" autocomplete="off">
+    <datalist id="cities"></datalist>
+    <form id="coords">
+      <div class="two">
+        <div><label for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="51.5074"></div>
+        <div><label for="lon">Longitude</label><input id="lon" inputmode="decimal" placeholder="-0.1278"></div>
+      </div>
+      <button class="go" type="submit">Use these coordinates</button>
+    </form>
+    <p id="msg"></p>
+    <p class="note">"Use my GPS" at the top follows your phone's position. Or paste coordinates from a maps app into either box: both numbers at once, like 51.5074, -0.1278, works too. North and east are positive.</p>
+  </div>
+  <div>
+    <h2>How the sun's clock is worked out</h2>
+    <dl class="rows" id="rows"></dl>
+    <p class="note">Sundial time is Greenwich time, plus 4 minutes for every degree east, plus the equation of time: because Earth's orbit is elliptical and its axis tilted, the sun runs up to 16 minutes fast or 14 minutes slow over the year. Sunrise and sunset are when the top of the sun's disc meets a flat horizon, allowing for the air bending its light.</p>
+  </div>
+</section>
+
+<footer class="band">Times on your clock use this device's time zone. Everything, your GPS position included, stays on this phone: the sun's position is calculated here and nothing is sent anywhere. <span id="hint"></span></footer>
+
+<script>
+{
+const R = Math.PI / 180, DAY = 864e5, HR = 36e5, MIN = 6e4, KEY = 'suntime.v1';
+const CITIES = [
+  ["London",51.5074,-0.1278,"Europe/London"],["Edinburgh",55.9533,-3.1883],["Dublin",53.3498,-6.2603,"Europe/Dublin"],
+  ["Paris",48.8566,2.3522,"Europe/Paris"],["Berlin",52.52,13.405,"Europe/Berlin"],["Madrid",40.4168,-3.7038,"Europe/Madrid"],
+  ["Lisbon",38.7223,-9.1393,"Europe/Lisbon"],["Rome",41.9028,12.4964,"Europe/Rome"],["Amsterdam",52.3676,4.9041,"Europe/Amsterdam"],
+  ["Brussels",50.8503,4.3517,"Europe/Brussels"],["Zurich",47.3769,8.5417,"Europe/Zurich"],["Vienna",48.2082,16.3738,"Europe/Vienna"],
+  ["Prague",50.0755,14.4378,"Europe/Prague"],["Warsaw",52.2297,21.0122,"Europe/Warsaw"],["Copenhagen",55.6761,12.5683,"Europe/Copenhagen"],
+  ["Stockholm",59.3293,18.0686,"Europe/Stockholm"],["Oslo",59.9139,10.7522,"Europe/Oslo"],["Helsinki",60.1699,24.9384,"Europe/Helsinki"],
+  ["Tromsø",69.6492,18.9553],["Reykjavík",64.1466,-21.9426,"Atlantic/Reykjavik"],["Athens",37.9838,23.7275,"Europe/Athens"],
+  ["Istanbul",41.0082,28.9784,"Europe/Istanbul"],["Moscow",55.7558,37.6173,"Europe/Moscow"],["Cairo",30.0444,31.2357,"Africa/Cairo"],
+  ["Lagos",6.5244,3.3792,"Africa/Lagos"],["Nairobi",-1.2921,36.8219,"Africa/Nairobi"],["Johannesburg",-26.2041,28.0473,"Africa/Johannesburg"],
+  ["Cape Town",-33.9249,18.4241],["Dubai",25.2048,55.2708,"Asia/Dubai"],["Mumbai",19.076,72.8777,"Asia/Kolkata"],["Delhi",28.6139,77.209,"Asia/Calcutta"],
+  ["Kathmandu",27.7172,85.324,"Asia/Kathmandu"],["Bangkok",13.7563,100.5018,"Asia/Bangkok"],["Singapore",1.3521,103.8198,"Asia/Singapore"],
+  ["Hong Kong",22.3193,114.1694,"Asia/Hong_Kong"],["Shanghai",31.2304,121.4737,"Asia/Shanghai"],["Beijing",39.9042,116.4074],
+  ["Seoul",37.5665,126.978,"Asia/Seoul"],["Tokyo",35.6762,139.6503,"Asia/Tokyo"],["Manila",14.5995,120.9842,"Asia/Manila"],
+  ["Jakarta",-6.2088,106.8456,"Asia/Jakarta"],["Perth",-31.9505,115.8605,"Australia/Perth"],["Adelaide",-34.9285,138.6007,"Australia/Adelaide"],
+  ["Brisbane",-27.4698,153.0251,"Australia/Brisbane"],["Sydney",-33.8688,151.2093,"Australia/Sydney"],["Melbourne",-37.8136,144.9631,"Australia/Melbourne"],
+  ["Auckland",-36.8485,174.7633,"Pacific/Auckland"],["Honolulu",21.3069,-157.8583,"Pacific/Honolulu"],["Anchorage",61.2181,-149.9003,"America/Anchorage"],
+  ["Vancouver",49.2827,-123.1207,"America/Vancouver"],["Seattle",47.6062,-122.3321],["San Francisco",37.7749,-122.4194],
+  ["Los Angeles",34.0522,-118.2437,"America/Los_Angeles"],["Denver",39.7392,-104.9903,"America/Denver"],["Phoenix",33.4484,-112.074,"America/Phoenix"],
+  ["Chicago",41.8781,-87.6298,"America/Chicago"],["Mexico City",19.4326,-99.1332,"America/Mexico_City"],["Toronto",43.6532,-79.3832,"America/Toronto"],
+  ["New York",40.7128,-74.006,"America/New_York"],["Miami",25.7617,-80.1918],["Halifax",44.6488,-63.5752,"America/Halifax"],
+  ["Bogotá",4.711,-74.0721,"America/Bogota"],["Lima",-12.0464,-77.0428,"America/Lima"],["Santiago",-33.4489,-70.6693,"America/Santiago"],
+  ["Buenos Aires",-34.6037,-58.3816,"America/Argentina/Buenos_Aires"],["São Paulo",-23.5505,-46.6333,"America/Sao_Paulo"],["Rio de Janeiro",-22.9068,-43.1729]
+];
+const $ = id => document.getElementById(id);
+const mod = (a, b) => ((a % b) + b) % b;
+const pad = n => String(n).padStart(2, '0');
+
+/* ---------- astronomy (NOAA solar position) ---------- */
+function sun(t) {
+  const T = (t / DAY + 2440587.5 - 2451545) / 36525;
+  const L0 = mod(280.46646 + T * (36000.76983 + T * 0.0003032), 360);
+  const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = Math.sin(M * R) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * R) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * R) * 0.000289;
+  const om = 125.04 - 1934.136 * T;
+  const lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * R);
+  const eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * R);
+  const dec = Math.asin(Math.sin(eps * R) * Math.sin(lam * R));
+  const y = Math.tan(eps * R / 2) ** 2;
+  const eot = 4 / R * (y * Math.sin(2 * L0 * R) - 2 * e * Math.sin(M * R) + 4 * e * y * Math.sin(M * R) * Math.cos(2 * L0 * R) - 0.5 * y * y * Math.sin(4 * L0 * R) - 1.25 * e * e * Math.sin(2 * M * R));
+  return { dec, eot };
+}
+let S = { name: 'London', lat: 51.5074, lon: -0.1278, mode: 'solar' };
+const tst = t => mod(t / MIN + sun(t).eot + 4 * S.lon, 1440);          // apparent solar minutes since solar midnight
+function alt(t) {
+  const { dec } = sun(t), ha = (tst(t) / 4 - 180) * R, la = S.lat * R;
+  return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / R;
+}
+const H0 = -0.833;
+function scan(now) {
+  const ev = [], st = 10 * MIN, end = now + 60 * HR;
+  let t = now - 60 * HR, a0 = alt(t) - H0;
+  for (t += st; t <= end; t += st) {
+    const a = alt(t) - H0;
+    if ((a0 < 0) !== (a < 0)) {
+      let lo = t - st, hi = t;
+      for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if ((alt(m) - H0 < 0) === (a0 < 0)) lo = m; else hi = m; }
+      ev.push({ t: (lo + hi) / 2, rise: a0 < 0 });
+    }
+    a0 = a;
+  }
+  return ev;
+}
+function midnightBefore(t) {               // the instant of true solar midnight at or before t
+  let m = t - tst(t) * MIN;
+  for (let i = 0; i < 3; i++) { let d = tst(m); if (d > 720) d -= 1440; m -= d * MIN; }
+  return m > t ? midnightBefore(t - HR) : m;
+}
+function noonAfter(t) {
+  let n = t + mod(720 - tst(t), 1440) * MIN;
+  for (let i = 0; i < 2; i++) { let d = 720 - tst(n); if (d > 720) d -= 1440; if (d < -720) d += 1440; n += d * MIN; }
+  return n;
+}
+
+/* ---------- formatting ---------- */
+const hm = m => { m = mod(Math.floor(m + 1e-9), 1440); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+const at = m => hm(Math.round(m));   // event times, to the nearest minute
+const hms = ms => { const s = Math.floor(ms / 1000 + 1e-6); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); };
+const secTxt = s => { s = Math.round(Math.abs(s)); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
+const onClock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function dur(ms) {
+  const m = Math.round(ms / MIN), h = Math.floor(m / 60), r = m % 60;
+  return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min';
+}
+function ms(minutes) {
+  const s = Math.round(Math.abs(minutes) * 60), sign = minutes < 0 ? '−' : '+';
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return sign + (h ? h + ' h ' : '') + m + ' min ' + pad(s % 60) + ' s';
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const coordTxt = () => `${Math.abs(S.lat).toFixed(4)}° ${S.lat >= 0 ? 'N' : 'S'}, ${Math.abs(S.lon).toFixed(4)}° ${S.lon >= 0 ? 'E' : 'W'}`;
+
+/* ---------- sky colour from sun height ---------- */
+const SKY = [[-90, '#040818', '#0b1533'], [-18, '#081230', '#18244d'], [-10, '#162457', '#3b3a78'], [-4, '#2b3474', '#9a5a7a'],
+             [0, '#3b4a8c', '#d77a5e'], [5, '#3c68a8', '#c98a5a'], [12, '#2f72b8', '#4f8fc8'], [90, '#1f63ad', '#3f86c6']];
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, f) => '#' + hex(a).map((v, i) => pad(Math.round(v + (hex(b)[i] - v) * f).toString(16))).join('');
+function sky(a) {
+  let i = SKY.findIndex(k => k[0] >= a); if (i <= 0) i = 1;
+  const [x0, a0, b0] = SKY[i - 1], [x1, a1, b1] = SKY[i], f = Math.min(1, Math.max(0, (a - x0) / (x1 - x0)));
+  document.documentElement.style.setProperty('--s1', mix(a0, a1, f));
+  document.documentElement.style.setProperty('--s2', mix(b0, b1, f));
+}
+
+/* ---------- dial ---------- */
+const P = (a, r) => [200 - r * Math.sin(a * R), 200 + r * Math.cos(a * R)].map(v => v.toFixed(2));
+function arc(a1, a2, r) {
+  const span = mod(a2 - a1, 360), [x1, y1] = P(a1, r), [x2, y2] = P(a2, r);
+  return `M${x1} ${y1}A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+}
+function dial(hourAngle, dayArc, sunA, sunUp) {
+  const RING = 168;
+  let s = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff7cf"/><stop offset=".35" stop-color="#ffd35a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb63a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="dayg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a5c"/><stop offset=".5" stop-color="#ffc94a"/><stop offset="1" stop-color="#ffe58a"/></linearGradient></defs>
+    <circle cx="200" cy="200" r="196" fill="rgba(4,9,28,.22)" stroke="rgba(255,255,255,.14)"/>
+    <circle cx="200" cy="200" r="${RING}" fill="none" stroke="rgba(8,14,40,.55)" stroke-width="20"/>`;
+  if (dayArc === 'all') s += `<circle cx="200" cy="200" r="${RING}" fill="none" stroke="url(#dayg)" stroke-width="20"/>`;
+  else if (dayArc) s += `<path d="${arc(dayArc[0], dayArc[1], RING)}" fill="none" stroke="url(#dayg)" stroke-width="20" stroke-linecap="round"/>`;
+  for (let h = 0; h < 24; h++) {
+    const a = hourAngle(h), major = h % 3 === 0, [x1, y1] = P(a, 150), [x2, y2] = P(a, major ? 140 : 145);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,${major ? .8 : .4})" stroke-width="${major ? 2 : 1.2}" stroke-linecap="round"/>`;
+    if (major) { const [x, y] = P(a, 124); s += `<text x="${x}" y="${y}" fill="rgba(255,255,255,.82)" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central" font-family="Manrope,system-ui,sans-serif">${pad(h)}</text>`; }
+  }
+  const [hx1, hy1] = P(sunA, 104), [hx2, hy2] = P(sunA, 152), [sx, sy] = P(sunA, RING);
+  s += `<line x1="${hx1}" y1="${hy1}" x2="${hx2}" y2="${hy2}" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round"/>
+    <circle cx="${sx}" cy="${sy}" r="34" fill="url(#glow)" opacity="${sunUp ? 1 : .45}"/>
+    <circle cx="${sx}" cy="${sy}" r="11" fill="${sunUp ? '#fff1b0' : '#c9cbe0'}" stroke="${sunUp ? '#ffcf4a' : '#8e93b8'}" stroke-width="2"/>`;
+  $('dial').innerHTML = s;
+}
+
+/* ---------- main render ---------- */
+let E = null;
+function render() {
+  const now = Date.now();
+  if (!E || now > E.until) E = { ev: scan(now), until: now + 10 * MIN };
+  const ev = E.ev, rises = ev.filter(e => e.rise).map(e => e.t), sets = ev.filter(e => !e.rise).map(e => e.t);
+  const T = tst(now), a = alt(now), up = a > H0;
+  const start = midnightBefore(now), nextMid = midnightBefore(start + DAY + HR);
+  sky(a);
+
+  const lastRise = rises.filter(t => t <= now).pop(), nextRise = rises.find(t => t > now);
+  const srOK = lastRise && nextRise && nextRise - lastRise < 30 * HR;
+  const sr = S.mode === 'sr' && srOK;
+  // the day being shown: solar day (midnight to midnight) or sunrise to next sunrise.
+  // The clock counts ordinary seconds from its start, so a day can run past 24:00 or end a little before it.
+  const d0 = sr ? lastRise : start, d1 = sr ? nextRise : nextMid, span = d1 - d0;
+  // "Fit to 24 h" stretches or squeezes the day instead: sun time is then true sundial time,
+  // and the sunrise clock's seconds are scaled so sunrise to sunrise is exactly 24:00:00.
+  const fit = !!S.fit;
+  const clk = !fit ? t => (t - d0) / MIN : sr ? t => (t - d0) / span * 1440 : tst;
+  const rise = sr ? lastRise : rises.find(t => t >= d0 && t < d1);
+  const set = sets.find(t => t > (rise || d0) && t < d1);
+  const noon = noonAfter(sr ? lastRise : start);
+
+  // big clock
+  const [hh, mm, ss] = hms(fit ? clk(now) * MIN : now - d0).split(':');
+  $('time').innerHTML = `${hh}:${mm}<small>:${ss}</small>`;
+  $('what').textContent = sr ? 'since sunrise' : fit ? 'sundial time' : 'sun time';
+  $('clock').textContent = onClock(now) + ' on your clock';
+
+  // dial: sun angle is physical (solar time); hour labels follow the chosen clock
+  const hourAngle = !fit ? h => tst(d0 + h * HR) / 4 : sr ? h => tst(d0 + h / 24 * span) / 4 : h => h * 15;
+  let dayArc = null;
+  if (rise && set) dayArc = [tst(rise) / 4, tst(set) / 4];
+  else if (!rise && !set) dayArc = alt(noon) > H0 ? 'all' : null;
+  else if (rise) dayArc = [tst(rise) / 4, tst(d1 - 1) / 4];
+  else dayArc = [tst(d0) / 4, tst(set) / 4];
+  dial(hourAngle, dayArc, T / 4, up);
+
+  // headline
+  let head, sub;
+  if (sr) {
+    if (set && set > now) { head = `Sunset at <b>${at(clk(set))}</b>`; sub = `In ${dur(set - now)}, at ${onClock(set)} on your clock.`; }
+    else if (set) { head = `The sun set at <b>${at(clk(set))}</b>`; sub = `Next sunrise, your 00:00, is in ${dur(nextRise - now)} (${onClock(nextRise)} on your clock).`; }
+    else { head = `No sunset before the next sunrise`; sub = ''; }
+  } else {
+    const nx = ev.find(e => e.t > now);
+    if (nx) { head = `${nx.rise ? 'Sunrise' : 'Sunset'} in <b>${dur(nx.t - now)}</b>`; sub = `At ${at(clk(nx.t))} sun time, ${onClock(nx.t)} on your clock.`; }
+    else { head = up ? 'The sun won’t set for days' : 'The sun won’t rise for days'; sub = up ? 'Midnight sun: it circles the sky without dipping below the horizon.' : 'Polar night: the sun stays below the horizon.'; }
+  }
+  $('head').innerHTML = head; $('sub').textContent = sub;
+
+  const cell = (label, t, hot) => `<div class="${hot ? 'hot' : ''}"><dt>${label}</dt><dd>${t ? at(clk(t)) + `<span>${onClock(t)} on your clock</span>` : '—<span>doesn’t happen</span>'}</dd></div>`;
+  const len = rise && set ? set - rise : (dayArc === 'all' ? DAY : 0);
+  const ovr = (span - DAY) / 1000, hasNoon = noon >= d0 && noon < d1;
+  $('len').innerHTML = `<div><span>Solar noon</span>${hasNoon ? hms(Math.round(clk(noon) * 60) * 1000) : '—'}</div><div><span>Sunset</span>${set ? at(clk(set)) : '—'}</div>`;
+  $('facts').innerHTML = cell('Sunrise', rise) +
+    `<div class="hot"><dt>Day length</dt><dd>${hms(span)}<span>${Math.abs(ovr) < 0.5 ? 'exactly 24 hours' : `${secTxt(ovr)} ${ovr > 0 ? 'over' : 'under'} 24 h`}</span></dd></div>` +
+    `<div><dt>Daylight</dt><dd>${dur(len)}<span>sun up</span></dd></div>` +
+    `<div><dt>Night</dt><dd>${dur(Math.max(0, span - len))}<span>sun down</span></dd></div>`;
+
+  const over = (span - DAY) / 1000, ends = Math.abs(over) < 0.5 ? 'exactly 24 hours long, so it ends at 24:00:00'
+    : over > 0 ? `${secTxt(over)} longer than 24 hours, so the clock runs on to ${hms(span)} before resetting to 00:00`
+    : `${secTxt(over)} shorter than 24 hours, so the clock resets to 00:00 at ${hms(span)}`;
+  const how = over >= 0 ? 'stretched' : 'squeezed', each = `${secTxt(over / 24)} ${over >= 0 ? 'longer' : 'shorter'}`;
+  $('note').textContent = S.mode === 'sr' && !sr
+    ? 'The sunrise clock needs a sunrise today and tomorrow, which doesn’t happen here right now, so this is sun time from solar midnight.'
+    : sr && !fit ? `Your day starts at sunrise and every second is a normal second. Today’s sunrise-to-sunrise day is ${ends}.`
+    : sr ? `Today’s sunrise-to-sunrise day lasts ${hms(span)}. It is ${how} to exactly 24 hours, so each hour is ${each} than normal and the second before sunrise always reads 23:59:59.`
+    : !fit ? `00:00 is the moment the sun is lowest and 12:00 falls within seconds of its highest. Every second is a normal second, and this solar day is ${ends}.`
+    : `This is true sundial time: 12:00 is exactly when the sun is highest and 00:00 when it is lowest. This solar day lasts ${hms(span)}, so it is ${how} to fit 24 hours and each hour is ${each} than normal.`;
+
+  // breakdown
+  const eot = sun(now).eot, local = new Date(now), localMin = local.getHours() * 60 + local.getMinutes() + local.getSeconds() / 60;
+  let diff = T - localMin; if (diff > 720) diff -= 1440; if (diff < -720) diff += 1440;
+  const rows = [
+    ['Greenwich time now', new Date(now).toISOString().slice(11, 19)],
+    ['Your longitude adds', ms(4 * S.lon)],
+    ['Equation of time today', ms(eot)],
+    ['True sundial time', hm(T) + ':' + pad(Math.floor(mod(T, 1) * 60))],
+    ['Solar noon on this clock', noon >= d0 && noon < d1 ? hms(Math.round(clk(noon) * 60) * 1000) : '—'],
+    ['Sun vs your clock', Math.abs(diff) < 0.5 ? 'in step' : `${dur(Math.abs(diff) * MIN)} ${diff > 0 ? 'ahead' : 'behind'}`],
+    ['Sun’s height', `${Math.abs(a).toFixed(1)}° ${a >= 0 ? 'above' : 'below'} the horizon`]
+  ];
+  $('rows').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+}
+
+/* ---------- location & mode ---------- */
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function setLoc(name, lat, lon, acc) {
+  Object.assign(S, { name, lat, lon }); E = null;
+  $('lat').value = lat; $('lon').value = lon;
+  $('place').textContent = name === 'GPS' ? `Your GPS position${acc ? ` (±${Math.round(acc)} m)` : ''} · ${coordTxt()}` : `${name} · ${coordTxt()}`;
+  save(); render();
+}
+function setFit(f) {
+  S.fit = f; $('f-real').setAttribute('aria-pressed', !f); $('f-fit').setAttribute('aria-pressed', f);
+  save(); render();
+}
+function setMode(m) {
+  S.mode = m; $('m-solar').setAttribute('aria-pressed', m === 'solar'); $('m-sr').setAttribute('aria-pressed', m === 'sr');
+  save(); render();
+}
+function parsePair(v) {
+  const n = String(v).match(/-?\d+(?:\.\d+)?/g);
+  return n && n.length >= 2 ? [+n[0], +n[1]] : null;
+}
+$('cities').innerHTML = CITIES.map(c => `<option value="${esc(c[0])}">`).join('');
+$('city').addEventListener('change', e => {
+  const q = e.target.value.trim().toLowerCase(), c = CITIES.find(c => c[0].toLowerCase() === q) || CITIES.find(c => c[0].toLowerCase().startsWith(q));
+  if (q && c) { $('msg').textContent = ''; gpsOff(); setLoc(c[0], c[1], c[2]); e.target.value = ''; }
+  else if (q) $('msg').textContent = 'That city isn’t in the list. Enter its coordinates below instead.';
+});
+['lat', 'lon'].forEach(id => $(id).addEventListener('input', e => {
+  const p = /,|\s/.test(e.target.value.trim()) && parsePair(e.target.value);
+  if (p) { $('lat').value = p[0]; $('lon').value = p[1]; }
+}));
+$('coords').addEventListener('submit', e => {
+  e.preventDefault();
+  const lat = parseFloat($('lat').value), lon = parseFloat($('lon').value);
+  if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) { $('msg').textContent = 'Latitude must be between −90 and 90, longitude between −180 and 180.'; return; }
+  $('msg').textContent = ''; gpsOff(); setLoc('Your spot', lat, lon);
+});
+/* ---------- GPS ---------- */
+let watch = null;
+function gpsUI(on, label) { $('gps').setAttribute('aria-pressed', on); $('gps').textContent = label || (on ? 'Following GPS' : 'Use my GPS'); }
+function gpsOff() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; S.gps = false; gpsUI(false); save(); }
+function gpsOn() {
+  if (!navigator.geolocation) { $('gmsg').textContent = 'This browser can’t share its location. Pick a city or enter coordinates below.'; return; }
+  if (!isSecureContext) { $('gmsg').textContent = 'GPS only works when this page is opened from an https:// address.'; return; }
+  gpsUI(true, 'Finding you…'); $('gmsg').textContent = '';
+  watch = navigator.geolocation.watchPosition(p => {
+    const { latitude: la, longitude: lo, accuracy: ac } = p.coords;
+    S.gps = true; gpsUI(true);
+    if (S.name !== 'GPS' || Math.abs(la - S.lat) > 1e-4 || Math.abs(lo - S.lon) > 1e-4) setLoc('GPS', +la.toFixed(5), +lo.toFixed(5), ac);
+    else $('place').textContent = `Your GPS position (±${Math.round(ac)} m) · ${coordTxt()}`;
+  }, err => {
+    gpsOff();
+    $('gmsg').textContent = err.code === 1
+      ? 'Location access is off for this app. Allow it in your phone’s settings (iPhone: Settings → Privacy & Security → Location Services → Safari Websites), then tap Use my GPS again.'
+      : 'Couldn’t get a GPS fix just now. Try again, or pick a city below.';
+  }, { enableHighAccuracy: true, maximumAge: 60000, timeout: 30000 });
+}
+$('gps').addEventListener('click', () => watch !== null ? gpsOff() : gpsOn());
+$('m-solar').addEventListener('click', () => setMode('solar'));
+$('m-sr').addEventListener('click', () => setMode('sr'));
+$('f-real').addEventListener('click', () => setFit(false));
+$('f-fit').addEventListener('click', () => setFit(true));
+
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) S = Object.assign(S, saved);
+else {
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+  const c = CITIES.find(c => c[3] === tz) || CITIES[0];
+  Object.assign(S, { name: c[0], lat: c[1], lon: c[2] });
+}
+setFit(S.fit === true);
+setMode(S.mode === 'sr' ? 'sr' : 'solar');
+setLoc(S.name, S.lat, S.lon);
+if (!saved || S.gps) gpsOn();
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (!standalone) $('hint').textContent = /iPhone|iPad/.test(navigator.userAgent)
+  ? 'To install: tap Share, then Add to Home Screen.'
+  : 'To install: open the browser menu and choose Add to Home screen or Install app.';
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+const tick = () => { render(); setTimeout(tick, 1000 - Date.now() % 1000 + 5); };
+setTimeout(tick, 1000 - Date.now() % 1000 + 5);
+}
+</script>
+</body>
+</html>
